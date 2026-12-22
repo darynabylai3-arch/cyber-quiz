@@ -25,15 +25,18 @@ for key,f in files.items():
             elif el.name=='div' and 'message_box' in (el.get('class') or []):
                 cur['exp']=el.get_text(' ',strip=True)
                 cur['hasTable']=bool(el.find('table'))
+                cur['rows']=[[td.get_text(' ',strip=True) for td in tr.find_all('td')] for tr in el.find_all('tr')]
             for im in el.find_all('img') if hasattr(el,'find_all') else []:
                 if 'wp-content/uploads' in im.get('src',''): cur['img'].append(im['src'])
     if cur: qs.append(cur)
-    good=[];
+    good=[];matches=[]
     for q in qs:
         if not q['opts'] or not q['correct']:
-            skipped.append(q['q'][:90]); continue
+            skipped.append(q['q'][:90]); q['match']=True; matches.append(q); continue
         good.append(q)
-    out[key]={'title':title,'total':len(qs),'questions':good,'skipped':skipped}
+    for q in matches:
+        pass
+    out[key]={'title':title,'total':len(qs),'questions':good,'skipped':skipped,'matches':matches}
     print(key,title[:80],len(qs),len(good),'skipped',len(skipped))
     for x in skipped[:3]: print('   SKIP',x)
     print('   with img:',sum(1 for q in good if q['img']))
