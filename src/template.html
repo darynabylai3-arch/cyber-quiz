@@ -82,6 +82,7 @@ mark{background:var(--mark);color:inherit;padding:0 2px;border-radius:3px}
 <body>
 <header><div class="bar">
   <div class="logo">🛡 Cybersecurity Essentials</div>
+  <div id="stats-top" class="hint" style="white-space:nowrap"></div>
   <button class="tab" data-v="guide" id="t-guide"></button>
   <button class="tab" data-v="quiz" id="t-quiz"></button>
   <button class="tab" data-v="bank" id="t-bank"></button>
@@ -157,8 +158,9 @@ let view = ['guide','quiz','bank'].includes(location.hash.slice(1)) ? location.h
 function go(v){view=v;location.hash=v;render()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{S=null;go(b.dataset.v)});
 const VIS={v:null,d:null};
-function drawStats(){const f=document.getElementById('stats');if(!f)return;
- f.innerHTML=VIS.v==null?'':(LANG==='ru'?`👁 Визитов: <b>${VIS.v}</b> · Уникальных устройств: <b>${VIS.d}</b><br>Анонимный счётчик: без cookies, на устройстве хранится только отметка «уже считали».`:`👁 Visits: <b>${VIS.v}</b> · Unique devices: <b>${VIS.d}</b><br>Anonymous counter: no cookies; only a “already counted” flag is stored on your device.`)}
+function drawStats(){const f=document.getElementById('stats'),tp=document.getElementById('stats-top');if(!f)return;
+ if(tp)tp.innerHTML=VIS.v==null?'':(LANG==='ru'?`👁 визитов <b>${VIS.v}</b> · 📱 устройств <b>${VIS.d}</b>`:`👁 visits <b>${VIS.v}</b> · 📱 devices <b>${VIS.d}</b>`);
+ f.innerHTML=VIS.v==null?'':(LANG==='ru'?`Анонимный счётчик посещений: без cookies, на устройстве хранится только отметка «уже считали».`:`Anonymous visit counter: no cookies; only a “already counted” flag is stored on your device.`)}
 (async()=>{
  if(!/github\.io$/.test(location.hostname))return;
  const B='https://abacus.jasoncameron.dev',NS='ce-quiz-3f9a7c';
