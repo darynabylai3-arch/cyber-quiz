@@ -1,0 +1,342 @@
+<!-- ===================== CHECKPOINT 4 ===================== -->
+<section id="g-fw" class="gsec">
+<h2><span class="badge">Чекпоинт 4</span> Firewalls, Cryptography, Cloud · Модули 14–18</h2>
+
+<h3 id="m14">Модуль 14. Access Control Lists (ACL)</h3>
+<ul>
+<li>ACL — список <b>ACE</b> (permit/deny), фильтрует пакеты по заголовку на L3/L4. По умолчанию на роутере ACL нет.</li>
+<li><b>Standard</b>: номера 1–99, 1300–1999 (только source IP). <b>Extended</b>: 100–199, 2000–2699 (source, destination, протокол, порт). <b>Named</b> ACL — предпочтительны (имя = назначение).</li>
+<li>Обработка <b>сверху вниз</b>, при первом совпадении ACL завершается. В конце — <b>implicit deny any</b>. От частного к общему.</li>
+<li>Один ACL на интерфейс, на протокол, на направление. Новые ACE добавляются <b>в конец</b>. Применение: <code>ip access-group {номер|имя} {in|out}</code>.</li>
+<li><mark>Router-generated пакеты <b>не фильтруются</b> outbound ACL</mark> (пакеты, созданные самим роутером).</li>
+<li><b>Размещение:</b> standard — <b>ближе к destination</b>; extended — <b>ближе к source</b>.</li>
+<li><mark>Добавить ACE в середину существующего ACL</mark>: вручную добавить ACE с <b>sequence number</b> меньше (напр. 5), чтобы оно оказалось выше нужной строки (<code>show access-lists</code> показывает номера).</li>
+<li><b>Wildcard mask</b>: 0 = проверять бит, 1 = игнорировать (обратно subnet mask). Быстро: <code>255.255.255.255 − subnet mask</code>. Ключевые слова: <code>host</code> (= маска 0.0.0.0), <code>any</code> (= 255.255.255.255). Пример: сети 172.16.0.0–172.19.0.0 → <code>172.16.0.0 0.3.255.255</code>.</li>
+<li><mark>Ключевое слово <code>established</code></mark> (TCP): пропускает <b>ответный</b> трафик уже инициированных изнутри соединений (базовая stateful-фильтрация) — проверяет флаги ACK/RST.</li>
+<li><mark>Защита от спуфинга внутренних сетей на входящем ACL: ACE, блокирующие трафик с адресов private-пространств</mark> (RFC 1918), loopback и т.п.</li>
+<li><b>ICMP:</b> <mark>echo (запрос) и redirect блокировать входящими</mark>. Входящими разрешать: <mark>echo reply</mark>, source quench, unreachable (для траблшутинга). Исходящими: echo, parameter problem, packet too big, source quench. Остальные — блокировать.</li>
+<li>SNMP — фильтровать ACL от неавторизованных источников.</li>
+<li><mark>Outbound ACL предпочтительнее</mark>, когда один ACL на выходном интерфейсе фильтрует пакеты, пришедшие с нескольких входных интерфейсов.</li>
+<li><b>IPv6 ACL:</b> всегда <b>именованные</b>, нет аналога standard ACL; фильтрует по source/destination, option headers, протоколу верхнего уровня. Неявно разрешены ND-пакеты (neighbor discovery). <mark>Пример теста: IPv6 ACL без явного permit для ICMPv6 блокирует ICMPv6 пакеты</mark> из-за implicit deny.</li>
+<li>Атаки dual-stack: rogue NDP, туннелирование → фильтровать на edge.</li>
+<li><mark>ACL дают ложное чувство безопасности</mark>: атакующий узнаёт разрешённые IP/протоколы/порты сканированием и рекогносцировкой; можно подделать source IP; приложения используют произвольные порты.</li>
+</ul>
+
+<h3 id="m15">Модуль 15. Технологии firewall</h3>
+<table>
+<tr><th>Тип</th><th>Характеристики</th></tr>
+<tr><td><mark>Stateless (packet filtering)</mark></td><td><mark>Часто часть роутера; L3 и L4</mark>; каждый пакет проверяется <b>отдельно</b>, по заранее заданным правилам</td></tr>
+<tr><td><mark>Stateful</mark></td><td><mark>Таблица состояний (state table)</mark>; анализ L3, L4 и L5; наблюдает за состоянием соединения; помогает против спуфинга (принадлежит ли пакет существующему соединению). <mark>Ограничение: хуже работает с UDP/ICMP</mark></td></tr>
+<tr><td><mark>Application gateway (proxy)</mark></td><td>Подключается к удалённым серверам <b>от имени клиентов</b>; L3, 4, 5, 7</td></tr>
+<tr><td>NGFW</td><td>+ IPS, контроль приложений, threat feeds</td></tr>
+<tr><td>Distributed firewall</td><td>Host-based firewall + централизованное управление</td></tr>
+</table>
+<ul>
+<li><b>Архитектуры:</b> inside/outside (2 интерфейса); с <b>DMZ</b>; ZPF с зонами; layered.</li>
+<li><mark>Трафик public → DMZ: проверяется и выборочно разрешается</mark> (только нужные сервисы, напр. web). <mark>private (inside) → DMZ: обычно разрешается с минимальными ограничениями.</mark> Из DMZ в inside — блокируется.</li>
+<li>Firewall — система, принудительно применяющая политику контроля доступа между внутренней и внешней сетью.</li>
+</ul>
+
+<h3 id="m16">Модуль 16. Zone-Based Policy Firewall</h3>
+<ul>
+<li>ZPF заменяет <b>Classic IOS Firewall</b>. <mark>Плюсы ZPF: политики легко читать и отлаживать; ZPF не зависит от ACL</mark>. <mark>Classic и ZPF можно включить на роутере одновременно, но <b>не на одном интерфейсе</b></mark>.</li>
+<li><mark>3 действия для traffic class: <b>inspect</b> (stateful), <b>drop</b>, <b>pass</b></mark> (pass работает только в одном направлении, без отслеживания состояния — для обратного трафика нужна отдельная политика).</li>
+<li><mark>Policy применяется к <b>zone pair</b></mark> (источник → приёмник, направленная пара).</li>
+<li><mark><b>Self zone</b></mark> — системная зона: трафик к роутеру или от роутера. По умолчанию весь трафик self-зоны <mark>разрешён</mark>.</li>
+<li>Правила по умолчанию: оба интерфейса без зоны → разрешено; <mark>одна зона (оба интерфейса в одной) → свободно проходит без политики</mark>; один интерфейс в зоне, другой нет → <b>drop</b>; разные зоны без policy → drop.</li>
+<li><mark>Первый шаг настройки: создать зоны (zones)</mark>. Порядок: zones → class maps → policy maps → zone pairs → назначить интерфейсы зонам.</li>
+<li>Проектирование ZPF: определить зоны → требования к трафику между зонами → <mark><b>design the physical infrastructure</b></mark> (число устройств между наиболее и наименее защищёнными зонами, резервирование) → политики.</li>
+<li>Если class-map использует <code>match-any</code> — совпадение любого условия; <code>match-all</code> — всех. В policy <code>class class-default</code> с drop — отбрасывает весь трафик, не вошедший в заданные классы.</li>
+</ul>
+
+<h3 id="m17">Модуль 17. Cloud Security</h3>
+<ul>
+<li><b>Hypervisor</b>: Type 1 — на «голом железе»; Type 2 — hosted (поверх ОС). Модели: <b>SaaS, PaaS, IaaS</b>. Развёртывание: private, public, hybrid, community.</li>
+<li>Угрозы облака: утечки данных, ошибки конфигурации, плохая архитектура, украденные учётные данные, insider, небезопасные API/UI.</li>
+<li>CSA, <b>14 доменов</b>. <mark>Infrastructure Security</mark> — cloud-специфика инфраструктуры. <mark>Data Security and Encryption (States of Data)</mark> — защита самих данных. Application Development domain — безопасная разработка в PaaS/IaaS.</li>
+<li><b>Shared responsibility</b>: провайдер (CSP) отвечает за облачную инфраструктуру, клиент — за остальное; зависит от типа развёртывания. В SaaS клиент отвечает за данные и конечные точки (customer endpoints).</li>
+<li><mark>Microsegmentation</mark> — виртуальные топологии для запуска нескольких изолированных сетей без новых железок.</li>
+<li><mark>VM sprawl</mark> — ВМ больше, чем можно эффективно управлять (забытые, необновлённые). <b>Защита ВМ:</b> план размещения подсетей (subnet placement), отключить лишние порты и сервисы, политики учётных записей, антивирус, host-based firewall и IDS/IPS.</li>
+<li><b>SDN</b>: контроли применяются по гибким критериям (не привязаны к железу), проще изоляция сетей.</li>
+<li><b>Фазы разработки:</b> development/testing → <mark><b>staging</b> — проверка, что ПО работает с нужными настройками безопасности</mark> → production; provisioning/deprovisioning. Техники: normalization, stored procedures, obfuscation, code reuse, <b>SDK</b> (репозиторий кода, экономит время и деньги). <b>Honeypot в облаке</b> — изоляция от продакшена.</li>
+</ul>
+
+<h3 id="m18">Модуль 18. Криптография</h3>
+<table>
+<tr><th>Тема</th><th>Факты</th></tr>
+<tr><td>Symmetric</td><td>Один общий ключ (pre-shared). <mark>AES</mark>, DES, 3DES, (RC4, Blowfish). Быстро, мало CPU → <b>VPN-трафик</b>, шифрование больших объёмов. Block ciphers: выход обычно <mark>больше</mark> входа (паддинг); stream ciphers — побитово. Для конфиденциальности больших данных — 3DES/AES</td></tr>
+<tr><td>Asymmetric</td><td>Пара ключей public/private. RSA, DSA/DSS, ElGamal, ECC, Diffie-Hellman (DH — согласование общего секрета без предварительной связи; IPsec, SSH). Используется в IKE, SSL/TLS, SSH, PGP</td></tr>
+<tr><td>Confidentiality</td><td><mark>Public key шифрует → Private key расшифровывает</mark>. Alice шлёт Bob'у: шифрует <mark>public key Bob'а</mark></td></tr>
+<tr><td>Authentication / подпись</td><td><mark>Private key шифрует (подписывает) → Public key проверяет</mark>. Alice подписывает <mark>своим private key</mark></td></tr>
+<tr><td>Digital signature</td><td><mark>Authenticity, integrity, nonrepudiation</mark> (источник подтверждён, данные не изменены, отправитель не откажется). НЕ шифрует данные. Алгоритмы: DSA, RSA, ECDSA. Применение: <b>code signing</b>, digital certificates</td></tr>
+<tr><td>Key length</td><td>Больше ключ → <mark>keyspace растёт экспоненциально</mark>. Сложнее всего в криптосистеме — <mark>key management</mark></td></tr>
+</table>
+<h4>Хеши</h4>
+<ul>
+<li>Свойства: <mark>вход любой длины, выход фиксированной (fixed length), односторонняя необратимая функция</mark>, разные входы почти никогда не дают один хеш. Любое изменение данных → другой хеш.</li>
+<li>Алгоритмы: <b>MD5</b> (128 бит), SHA-1, SHA-2 (SHA-256), SHA-3. Для чувствительных несекретных данных рекомендован <mark>SHA-256</mark>.</li>
+<li>Хеш защищает от случайных, но не от умышленных изменений (MITM пересчитает хеш) → <mark><b>HMAC</b> — хеш с секретным ключом</mark> (integrity + origin authentication; единственный хеш, требующий обмена ключами; защита от dictionary/brute-force).</li>
+<li>Взлом хеша: <mark><b>brute force</b> — перебор всех возможных паролей</mark>; dictionary — по словарю; rainbow/lookup tables — предвычисленные.</li>
+<li><mark><b>Salt</b></mark> — случайная добавка к паролю → <mark>разные хеши для одного пароля</mark> (создаётся CSPRNG). Если два сервера хранят разные хеши одного пароля — разные алгоритмы или один использует salt.</li>
+</ul>
+<h4>PKI</h4>
+<ul>
+<li><b>Digital certificate</b> — «электронный паспорт»; формат <b>X.509</b>. Подтверждает личность организации/сайта, аутентифицирует веб-сайт и защищает обмен данными.</li>
+<li><mark><b>PKI</b> — доверенная третья сторона (CA) выдаёт сертификаты, которые принимаются как авторитетное удостоверение личности.</mark> Классы сертификатов 0–5 (5 — самая строгая проверка). Топологии: single-root, иерархическая, cross-certified.</li>
+<li>Применения PKI: <mark>HTTPS, 802.1X-аутентификация</mark>, SSL/TLS peer auth, защита USB, IM.</li>
+<li>Статус отзыва сертификата: <mark>CRL и OCSP</mark>.</li>
+<li><b>Cipher suite</b> SSL/TLS: MAC, шифрование, key exchange, authentication — три последних можно обновлять отдельно (<mark>encryption, authentication, key exchange algorithm</mark>).</li>
+<li>Для мониторинга SSL-трафика — <mark>Cisco SSL Appliance</mark> (расшифровка и инспекция).</li>
+<li><b>Nonrepudiation</b> — доказательство, что обмен/транзакция состоялась, и участник не может отрицать (e-commerce → цифровая подпись).</li>
+<li>Скрытие данных: <b>data masking</b> (substitution, shuffling, nulling out) — замена чувствительных данных в непродакшен-средах. <b>Steganography</b> — скрытие в файле (текст в картинке — <mark>least significant bit</mark>); преимущество: не привлекает внимания.</li>
+<li>Windows: файлы NTFS шифруются <mark>AES</mark> по умолчанию (EFS); <mark>BitLocker To Go</mark> — шифрование съёмных дисков.</li>
+</ul>
+</section>
+
+<!-- ===================== CHECKPOINT 5 ===================== -->
+<section id="g-alerts" class="gsec">
+<h2><span class="badge">Чекпоинт 5</span> Evaluating Security Alerts · Модули 19–21</h2>
+
+<h3 id="m19">Модуль 19. Технологии и протоколы</h3>
+<table>
+<tr><th>Протокол</th><th>Как злоупотребляют / что мониторить</th></tr>
+<tr><td>Syslog</td><td>Централизованный сбор логов; <mark>syslog-серверы — цель атак</mark>, т.к. содержат данные, которые могут выявить эксплойт; злоумышленник блокирует передачу, портит или удаляет логи</td></tr>
+<tr><td>NTP</td><td>Для согласованных таймстемпов. <mark>Атака на NTP-инфраструктуру портит время → скрывает следы эксплойта</mark> (ломается корреляция событий); NTP используют и для DDoS</td></tr>
+<tr><td>DNS</td><td>Инкапсуляция протоколов в DNS (tunneling), C2 и exfiltration; признак — <b>очень длинные поддомены</b>; Double IP flux</td></tr>
+<tr><td><mark>HTTP</mark></td><td>Нет защиты от изменения/перехвата. <mark>Малицизные iFrame эксплуатируют HTTP</mark> (невидимый iFrame на популярной странице скачивает малварь). HTTPS шифрует, но усложняет мониторинг (нужна SSL-инспекция)</td></tr>
+<tr><td>SMTP / POP3 / IMAP</td><td>Распространение малвари, exfiltration, C2. <mark>IMAP: письмо приносит малварь на хост</mark>. <mark>Retrospective analysis</mark> — отследить поведение малвари с момента появления в сети и первого заражённого хоста</td></tr>
+<tr><td>ICMP</td><td>Разведка, DoS, <mark><b>ICMP tunneling</b> — перенос файлов с заражённых хостов злоумышленнику</mark></td></tr>
+</table>
+<h4>Технологии, усложняющие мониторинг</h4>
+<ul>
+<li><b>NAT/PAT</b> скрывает внутренние IP и «ломает» NetFlow-потоки после шлюза NAT.</li>
+<li><b>Encryption/VPN</b> — payload не читается; VPN <mark>требует шифрования для приватной передачи</mark>. Малварь прячет C2 и exfiltration в шифрованных туннелях.</li>
+<li><b>P2P</b>: file sharing, processor sharing, instant messaging. <mark>Технологии: BitTorrent, Bitcoin</mark>. Обходят firewall, распространяют малварь — запретить на корпоративных сетях.</li>
+<li><mark><b>Tor</b> — анонимный веб-серфинг</mark> (onion routing: слои шифрования, известен только следующий узел). Обходит block lists, используется для C2 и dark net.</li>
+<li><b>Load balancing</b> (через DNS: одно имя — много IP) и зонды LBM могут выглядеть подозрительно.</li>
+</ul>
+
+<h3 id="m20">Модуль 20. Данные сетевой безопасности</h3>
+<table>
+<tr><th>Тип данных</th><th>Суть</th></tr>
+<tr><td>Alert data</td><td>Сообщения IDS/IPS при совпадении с правилом/сигнатурой (в Security Onion — Snort, видно в Sguil, Squert, Kibana)</td></tr>
+<tr><td><mark>Session / transaction data</mark></td><td>Запись «разговора» между двумя конечными точками: <b>5-tuple</b> (src/dst IP, src/dst порт, протокол), ID сессии, объём, длительность. <mark>Пример: requests и replies между двумя endpoint</mark></td></tr>
+<tr><td>Full packet capture</td><td>Самые подробные данные и больше всего места; содержимое переписки, файлы</td></tr>
+<tr><td><mark>Statistical data</mark></td><td>Анализ нормального поведения для обнаружения аномалий. <mark>Cisco Cognitive Intelligence использует статистические данные</mark>, чтобы найти вредоносную активность, обошедшую средства защиты</td></tr>
+</table>
+<ul>
+<li><mark>NetFlow vs Wireshark:</mark> <mark>NetFlow собирает <b>метаданные</b> потока, Wireshark — полные пакеты</mark>. NetFlow даёт: network monitoring, usage-based billing, accounting, DoS-мониторинг, <mark>пиковые часы использования и маршруты трафика</mark>. Потоки однонаправленные.</li>
+<li><b>tcpdump</b> (CLI) и <b>Wireshark</b> (GUI; также Cisco Prime Network Analysis Module) — просмотр полных пакетов. <mark>Event log типа «flow» (src/dst, порты, счётчики) — NetFlow</mark>.</li>
+<li>Логи конечных точек: <b>HIDS</b> (OSSEC), host-based firewall; <b>telemetry</b> в host-based ПО даёт <mark>полноценное логирование</mark>. <b>SIEM</b> = SEM + SIM: сбор, нормализация, корреляция, агрегация, отчёты, compliance. <b>DNS proxy logs</b> — посещённые опасные сайты, exfiltration.</li>
+<li><mark><b>Proxy logs</b></mark> — смотреть, какие хосты и куда ходили (безопасные/вредоносные назначения). <mark>Web proxy как DLP: сканирует и логирует исходящий трафик</mark>.</li>
+<li>Cisco: <mark><b>WSA</b> — фильтрация веб-трафика, отчёты и блокировка по <b>репутации веб-сервера</b></mark>; ESA — почта. <b>AVC/NBAR2</b> — распознавание >1000 приложений. NGFW — dashboard без SIEM.</li>
+<li>Windows: <mark>setup logs — установки ПО и обновлений Windows</mark>. <mark>Файл <code>lsass.exe</code> в каталоге Program Files — скорее всего малварь, удалить</mark> (настоящий лежит в System32).</li>
+<li>Служба Windows не стартует с ОС → <mark>в Services изменить Startup type на Automatic</mark>.</li>
+</ul>
+
+<h3 id="m21">Модуль 21. Оценка оповещений</h3>
+<ul>
+<li><mark><b>Security Onion</b> — открытый NSM-набор на Ubuntu. 3 основные функции: <b>full packet capture, intrusion detection (NIDS/HIDS), alert analysis tools</b></mark>.</li>
+<li>Инструменты: <mark><b>Sguil</b></mark> — консоль, очередь алертов (старт расследования: investigate, classify, escalate, retire); <b>Kibana</b> — дашборды по данным Elasticsearch; <b>Wireshark</b>; <b>Zeek</b> — анализатор трафика/монитор; <b>Snort</b> — NIDS (генерирует алерты); Squert.</li>
+<li><mark>Sguil, поле <b>CNT</b> — сколько раз событие зафиксировано для одной пары source/destination IP</mark>.</li>
+<li><b>Snort rule:</b> <b>header</b> (action, protocol, src/dst IP+mask, порты) + <b>options</b> (<mark>текст, описывающий событие</mark>, какие части пакета проверять). В алерте число вроде 2100498 — <mark>ID сработавшего правила (SID)</mark>. <mark>SID &lt; 3464 — создано Sourcefire и распространяется по GPL</mark>.</li>
+<li>Cisco Talos поддерживает наборы правил для <mark>Snort, ClamAV, SpamCop</mark>.</li>
+<li>Алерты могут строиться на правилах, сигнатурах, аномалиях, поведении. <b>Anomaly-based IDS</b> — <mark>сравнивает поведение хоста с установленным baseline</mark>.</li>
+</ul>
+<table>
+<tr><th>Классификация</th><th>Значение</th><th>Оценка</th></tr>
+<tr><td><mark>True positive</mark></td><td>Алерт подтверждён как реальный инцидент</td><td>Желательно</td></tr>
+<tr><td>False positive</td><td>Алерт есть, инцидента нет (напр. легитимная загрузка файла заблокирована)</td><td>Нежелательно, но неизбежно</td></tr>
+<tr><td><mark>True negative</mark></td><td>Алерта нет и инцидента нет</td><td>Желательно</td></tr>
+<tr><td><mark>False negative</mark></td><td>Инцидент был, алерта нет (угроза прошла firewall и IDS незамеченной)</td><td>Опасно</td></tr>
+</table>
+<ul>
+<li>Предпочтительны: <mark>true positive и true negative</mark>.</li>
+<li><b>Deterministic analysis</b> — по известным данным об уязвимости, предполагает успех всех предыдущих шагов, описывает worst case. <mark><b>Probabilistic analysis</b> — вероятность успеха следующего шага: когда много случайных переменных и неопределён исход; при анализе приложений, обходящих firewall.</mark></li>
+<li>Правила обнаружения должны быть <b>консервативными (с запасом)</b>: лучше ложные срабатывания, чем пропуск.</li>
+<li><b>IDS vs IPS:</b> <mark>IDS не влияет на сеть (пассивный), IPS может влиять на трафик (inline)</mark>. Общее: <mark>оба — sensors и оба используют сигнатуры</mark>.</li>
+</ul>
+</section>
+
+<!-- ===================== CHECKPOINT 6 ===================== -->
+<section id="g-vuln" class="gsec">
+<h2><span class="badge">Чекпоинт 6</span> Vulnerability Assessment &amp; Risk Management · Модули 22–26</h2>
+
+<h3 id="m22">Модуль 22. Governance и compliance</h3>
+<ul>
+<li><b>IT governance</b> — кто принимает решения о рисках; ответственность, надзор, соответствие бизнес-целям и законам.</li>
+<li><b>Роли data governance:</b> <mark><b>data owner</b> — отвечает за compliance, назначает классификацию, определяет требования</mark>; controller, processor, custodian, steward, protection officer.</li>
+<li>Политики: primary, system-specific, issue-specific; ID/authentication, password, <mark>acceptable use (правила, что можно с системами организации)</mark>, network maintenance, incident handling, data, credential.</li>
+<li>HR-принципы: background checks, onboarding/off-boarding, clean desk, need to know, <b>separation of duties</b>, mandatory vacations, job rotation.</li>
+<li><mark>User-related threats</mark> снижают обучением и привязкой security awareness к performance reviews.</li>
+<li><b>Этика:</b> utilitarian (последствия), rights approach (право выбора), common good. Киберпреступления: computer-targeted, computer-assisted, computer-incidental.</li>
+<li><b>Законы:</b> <mark><b>PCI DSS</b> — защита данных кредитных карт</mark>; <mark><b>GLBA</b> — приватность финансовой информации (opt-out от передачи третьим лицам)</mark>; <mark><b>Sarbanes-Oxley (SOX)</b> — бухгалтерские преступления корпораций</mark>; <b>FISMA</b> — IT федеральных агентств; HIPAA — медицина; FERPA — образование; COPPA — дети; CFAA, ECPA; Convention on Cybercrime (65 стран).</li>
+<li>Фреймворки: <b>ISO/IEC 27000</b> — универсальный ISMS (<mark>рекомендуется для комплексной системы управления ИБ</mark>); 12 доменов; SOA. <b>NIST Cybersecurity Framework</b> (результат US Executive Order). <b>NIST Workforce Framework</b>: категория <mark>Analyze</mark> — специализированный анализ входящей кибер-информации на пригодность для разведки. <b>CIS Controls</b>. <b>CSA CCM</b> — облачные контроли. <b>CMMC</b> — 5 уровней сертификации (для DoD). Отчёты SSAE/SOC: Type I (на момент), Type II (≥6 месяцев).</li>
+<li>Среди организаций: <mark><b>SANS</b> — еженедельный дайджест <b>NewsBites</b></mark>; MITRE, FIRST, (ISC)², CIS.</li>
+</ul>
+
+<h3 id="m23">Модуль 23. Тестирование сетевой безопасности</h3>
+<table>
+<tr><th>Инструмент / тест</th><th>Назначение</th></tr>
+<tr><td><mark>Vulnerability scanner</mark></td><td><mark>Сканирует сеть/хосты на дефолтные пароли, отсутствие патчей, открытые порты, ошибки конфигурации</mark> (Nessus, Retina, Core Impact, GFI LanGuard). <mark>Intrusive scan пытается эксплуатировать уязвимости и может крашнуть цель</mark>; <b>credentialed scan</b> использует логин/пароль и видит больше</td></tr>
+<tr><td><mark>Penetration testing</mark></td><td><mark>Имитация атак</mark>, чтобы оценить осуществимость и последствия реальной атаки. 4 фазы: planning, discovery, attack, reporting. Red team (атака) vs blue team (защита)</td></tr>
+<tr><td><mark>Integrity checking</mark></td><td><mark>Обнаруживает и сообщает об изменениях в системах</mark> (Tripwire)</td></tr>
+<tr><td><mark>Tripwire</mark></td><td><mark>Оценка и проверка конфигураций на соответствие политикам и стандартам</mark>, контроль целостности</td></tr>
+<tr><td><mark>SIEM</mark></td><td><mark>Отчёты и анализ событий безопасности в реальном времени</mark>; корреляция, агрегация, forensic-анализ, хранение</td></tr>
+<tr><td>SOAR</td><td>Собирает данные об угрозах и автоматически реагирует на события низкого уровня</td></tr>
+<tr><td><mark>Nmap / Zenmap</mark></td><td><mark>Классическое TCP и UDP port scanning</mark>, stealth-сканы, определение ОС, <mark>определение поддерживаемых L3-протоколов</mark>; умеет <b>decoy hosts</b> для сокрытия источника</td></tr>
+<tr><td><mark>SuperScan</mark></td><td>Сканер портов Windows (TCP и UDP), нужны права администратора</td></tr>
+<tr><td>Microsoft Security Baseline Analyzer (MBSA)</td><td>Baseline для ОС</td></tr>
+<tr><td>L0phtCrack</td><td>Password cracking</td></tr>
+<tr><td>Metasploit</td><td>Эксплуатация уязвимостей</td></tr>
+<tr><td>Burp Suite (Kali)</td><td>Penetration testing веб-приложений</td></tr>
+<tr><td>CLI-утилиты</td><td>ping, tracert, nslookup, netstat, arp, nmap, netcat, hping, nbtstat</td></tr>
+</table>
+<ul>
+<li>Типы тестов: penetration, network scanning, vulnerability scanning, password cracking, log review, integrity checkers, virus detection. <b>ST&amp;E</b> — проверка защитных мер на работающей сети.</li>
+<li>Что ограничивает инфу от port scan: <mark>firewall и IPS</mark>.</li>
+<li>Проверка DNS на Windows: <mark><code>ping cisco.com</code> и <code>nslookup cisco.com</code></mark>.</li>
+</ul>
+
+<h3 id="m24">Модуль 24. Threat intelligence</h3>
+<ul>
+<li>Источники: SANS, MITRE, FIRST, (ISC)², CIS, Cisco Annual Cybersecurity Report, блоги, подкасты.</li>
+<li><b>Cisco Talos</b>, FireEye (Helix, Mandiant). <mark><b>AIS</b> (DHS) — бесплатный обмен индикаторами угроз <b>в реальном времени</b> между правительством США и частным сектором</mark>.</li>
+<li><mark><b>CVE</b> — каталог известных уязвимостей, ведёт <b>MITRE</b> (присваивает уникальные CVE ID)</mark>; NVD — национальная база уязвимостей (NVD также даёт чек-листы hardening).</li>
+<li><b>STIX</b> (язык описания угроз), <mark><b>TAXII</b> — спецификация протокола уровня приложений для обмена информацией об угрозах</mark>, <mark><b>CybOX</b> — набор стандартных схем для описания, сбора и передачи событий и свойств сетевых операций</mark>.</li>
+<li><mark>Какие IOC делиться:</mark> IP-адреса серверов атаки, признаки файлов малвари, изменения в ПО конечной системы.</li>
+<li><b>MITRE ATT&amp;CK</b> — база TTP противников.</li>
+</ul>
+
+<h3 id="m25">Модуль 25. Оценка уязвимостей конечных точек</h3>
+<ul>
+<li><b>Network profile</b> (baseline): <mark><b>session duration</b> — время от установления потока до его завершения</mark>; total throughput; used ports; <mark><b>critical asset address space</b> — IP-адреса или логическое расположение важных систем и данных</mark>.</li>
+<li><b>Server profile</b> — security baseline сервера: сетевые, пользовательские и прикладные параметры. <mark>Нужен, чтобы установить baseline для данного сервера.</mark></li>
+<li><b>Risk analysis</b> — оценка риска от уязвимостей для организации. Vulnerability assessment — сканирование ПО; pen test — авторизованные имитации атак.</li>
+<li><b>CVSS</b> — открытый вендорно-нейтральный стандарт оценки уязвимостей, балл 0–10: none/low/medium/high/critical. Исправлять всё, что &gt;3.9. 3 группы метрик: <mark><b>Base</b></mark> (attack vector, complexity, privileges, user interaction, scope; <mark>два класса: <b>Exploitability</b> и <b>Impact</b></mark>), <b>Temporal</b>, <b>Environmental</b>.</li>
+<li><b>Vulnerability management life cycle (6 шагов):</b> <mark>discover → prioritize assets → assess → report → remediate → verify</mark>.
+ <ul><li><mark>Discover</mark> — инвентаризация всех активов в сети.</li>
+ <li><mark>Assess</mark> — baseline профиль риска: критичность актива, угроза, классификация.</li></ul></li>
+<li><mark>Asset management</mark> — отслеживание расположения и конфигурации сетевых устройств и ПО. <b>MDM</b> — <mark>политики, настройки и ПО мобильных устройств</mark>. <b>Configuration management</b> — инвентарь и контроль конфигураций. <b>Patch management</b>: agent-based, agentless scanning, passive network monitoring.</li>
+<li><b>Четыре ответа на риск:</b> avoidance, <mark>reduction (меры, снижающие уязвимость — напр. patch management)</mark>, sharing/transfer (<mark>аутсорс и страховка</mark>), retention/acceptance.</li>
+</ul>
+
+<h3 id="m26">Модуль 26. Управление рисками и контроли</h3>
+<ul>
+<li>Процесс: <b>frame → assess → respond (→ monitor)</b>. <mark>Выявлен риск → следующий шаг: оценить (assess) его.</mark> <mark>Первый шаг risk assessment: выявить угрозы и уязвимости и сопоставить их.</mark></li>
+<li>Threat sources: adversarial, accidental, structural, environmental. Risk analysis: активы, уязвимости/угрозы, вероятность и ущерб, баланс ущерба и стоимости контрмер.</li>
+<li><mark><b>Quantitative</b> — числа: asset value (AV), <b>exposure factor (EF — степень разрушения, если событие произойдёт)</b>, <b>SLE</b> = AV × EF, <b>ARO</b> (annualized rate of occurrence), <b>ALE</b> = SLE × ARO</mark>. <mark>Для ALE нужны ARO и SLE.</mark> Зачем: <mark>сосредоточить ресурсы там, где они нужнее всего</mark>.</li>
+<li><mark><b>Qualitative</b> — мнения и сценарии, вероятность vs влияние; <b>risk matrix</b>, цветовая диаграмма уровней угроз.</mark></li>
+<li><b>Типы контролей:</b> administrative (политики, тренинги), technical (железо/ПО), physical (заборы, замки).</li>
+<li><b>Функциональные контролы:</b>
+ <table><tr><th>Тип</th><th>Суть и примеры</th></tr>
+ <tr><td><mark>Preventive</mark></td><td>Не дать произойти (замки с картой, <mark>офсайт-бэкапы как DR-контроль</mark>, файловые права)</td></tr>
+ <tr><td>Deterrent</td><td>Отпугнуть</td></tr>
+ <tr><td><mark>Detective</mark></td><td><mark>Искать запрещённую активность</mark> (логи, IDS)</td></tr>
+ <tr><td><mark>Corrective</mark></td><td><mark>Восстанавливают систему после аварии/события</mark></td></tr>
+ <tr><td>Recovery</td><td>Возврат ресурсов к норме после нарушения политики</td></tr>
+ <tr><td>Compensative</td><td>Дополняют другие контроли</td></tr></table></li>
+</ul>
+</section>
+
+<!-- ===================== CHECKPOINT 7 ===================== -->
+<section id="g-inc" class="gsec">
+<h2><span class="badge">Чекпоинт 7</span> Incident Response · Модуль 27</h2>
+
+<h3 id="m27">Модуль 27. Форензика, анализ и реагирование</h3>
+<h4>Улики</h4>
+<ul>
+<li>Digital forensics — восстановление и исследование данных с цифровых устройств. 4 шага (NIST SP 800-86): <mark><b>collection</b> (выявление источников данных, получение, обработка, хранение)</mark> → examination → analysis → reporting.</li>
+<li><mark><b>Volatile data</b> (собирается первым, RFC 3227): регистры и память (memory registers), кэш, процессы.</mark></li>
+<li><mark><b>Chain of custody</b> — документация по сохранению улик.</mark> <mark>На месте преступления делают <b>unaltered disk image</b></mark> (побитовая копия); в суде доказывают, что <mark>данные в образе — точная копия и ничего не изменено</mark> (хеш).</li>
+<li>Типы улик: best, <mark><b>corroborating</b> — подкрепляет утверждение предыдущими доказательствами</mark>, <mark><b>indirect</b> — сама по себе не доказывает факт</mark>.</li>
+<li><mark><b>Threat attribution</b> — определение, кто ответственен за атаку</mark> (через TTP, threat intelligence, MITRE ATT&amp;CK).</li>
+</ul>
+<h4>Cyber Kill Chain (7 шагов)</h4>
+<table>
+<tr><th>#</th><th>Фаза</th><th>Суть</th></tr>
+<tr><td>1</td><td>Reconnaissance</td><td>Исследование, выбор цели</td></tr>
+<tr><td>2</td><td>Weaponization</td><td>Создание оружия (<mark>zero-day — чтобы цель не обнаружила</mark>)</td></tr>
+<tr><td>3</td><td>Delivery</td><td>Доставка (email, web, USB)</td></tr>
+<tr><td>4</td><td><mark>Exploitation</mark></td><td><mark>Следующий шаг после доставки</mark>; получение контроля над целью</td></tr>
+<tr><td>5</td><td>Installation</td><td><mark>Backdoor для постоянного доступа: web shell на веб-сервере, добавление services и autorun keys</mark></td></tr>
+<tr><td>6</td><td>Command &amp; Control</td><td><mark>Двусторонний канал: злоумышленник отдаёт команды установленному ПО</mark></td></tr>
+<tr><td>7</td><td>Actions on Objectives</td><td>Кража данных, DDoS, спам, майнинг</td></tr>
+</table>
+<p>Цель реагирования — остановить атаку как можно раньше в цепочке. Подготовка автоматического инструмента для доставки малвари на веб-сервер — фаза <b>weaponization</b>.</p>
+<h4>Diamond Model</h4>
+<ul>
+<li>Четыре ядра события: <b>adversary, capability, infrastructure, victim</b>. Meta-features: timestamp, phase, <mark>result (информация, полученная противником)</mark>, direction, methodology, resources.</li>
+<li><mark>Помогает аналитикам: показывает, как противник «переходит» (pivots) от одного события вторжения к следующему</mark> (цепочка событий ↔ Kill Chain).</li>
+</ul>
+<h4>Incident Response (NIST SP 800-61 r2)</h4>
+<ol>
+<li><b>Preparation</b> (создание и обучение CSIRT, инструменты)</li>
+<li><mark><b>Detection and Analysis</b></mark> — признаки: <mark><b>precursor</b> (может предвещать инцидент: лог-записи об ответе на port scan, новая найденная уязвимость в Apache)</mark> и <b>indicator</b> (инцидент, вероятно, уже идёт). <mark>Scoping — первичный анализ масштаба: какие сети/системы затронуты, кто/что источник, как идёт инцидент</mark>.</li>
+<li><mark><b>Containment, Eradication, Recovery</b></mark> (идентификация атакующего вторична по отношению к сдерживанию)</li>
+<li><b>Post-Incident Activity</b> (разбор, lessons learned)</li>
+</ol>
+<ul>
+<li><b>CSIRC</b> — возможность реагирования; стейкхолдеры: management, IA, IT support, legal, public affairs, HR, business continuity, physical security. <mark>Management координирует реагирование со всеми стейкхолдерами и минимизирует ущерб.</mark></li>
+<li><mark>Plan element NIST IR plan — метрики для измерения возможностей и эффективности реагирования.</mark></li>
+<li>Фаза worm: containment → inoculation → quarantine → treatment.</li>
+</ul>
+<h4>Disaster recovery и business continuity</h4>
+<ul>
+<li>Контроли: <b>preventive</b> (предотвращают; <mark>офсайт-бэкапы</mark>), <b>detective</b> (обнаруживают угрозы), <mark><b>corrective</b> (восстанавливают после аварии)</mark>.</li>
+<li><b>BIA</b> — 4 метрики: <mark>RTO, RPO, MTTR, MTBF</mark>.</li>
+<li>Учения: <b>tabletop</b> (обсуждение на бумаге), <b>functional test</b> (проверка отдельных частей), <mark><b>operational (full)</b> exercise — прерывает сервисы, чтобы проверить весь план BCP</mark>.</li>
+</ul>
+</section>
+
+<!-- ===================== FINAL ===================== -->
+<section id="g-final" class="gsec">
+<h2><span class="badge">Финал</span> Cybersecurity Essentials — дополнительно к чекпоинтам</h2>
+<p>Финал собирает всё: темы чекпоинтов 1–7 (выше) плюс общие вопросы. Ниже — то, что встречается в финале и не вошло в другие разделы.</p>
+
+<h4>Карьера, организация, общие понятия</h4>
+<ul>
+<li>Продвижение профессии: <mark>востребованная область, служение обществу, высокий доход</mark>.</li>
+<li><mark>VPN</mark> — для удалённой работы из дома. Растущая проблема из-за BYOD: <mark>беспроводные сети</mark>.</li>
+<li>План ИБ строится на <mark>CIA</mark> (confidentiality, integrity, availability). <mark>ISO/IEC 27000</mark> — комплексная ISMS.</li>
+<li>Данные уязвимы в трёх состояниях: <mark>in-process, stored, in-transit</mark>. NAS и SAN — <mark>stored data</mark>.</li>
+<li>Большие хранилища данных (GIS, IoE) критичны, потому что <mark>собирают чувствительную и персональную информацию</mark>.</li>
+<li>Типы данных и угроз: внутренние атакующие — <mark>бывшие сотрудники и trusted partners</mark>. <mark>Grey hat — hacktivists и vulnerability brokers</mark>. <mark>White hat — ищет слабости, чтобы улучшить защиту</mark>. <mark>Black hat</mark> — создаёт малварь ради кражи. Early warning — <mark>Honeynet project</mark>. Угрозы: утрата электричества = <mark>utility interruption</mark>; HVAC, вода, пожарные системы — домен <mark>physical facilities</mark>.</li>
+<li><b>Фенс 1 м</b> — <mark>сдерживает только случайных нарушителей</mark>.</li>
+</ul>
+
+<h4>Малварь и атаки (дополнительно)</h4>
+<ul>
+<li><mark>Ransomware</mark> — база зашифрована, требуют выкуп. <mark>Worm</mark> — медленная сеть после установки стороннего ПО. <b>Netbus</b> — <mark>backdoor</mark>. <mark>Rootkit модифицирует операционную систему</mark>.</li>
+<li><mark>Spoofing</mark> — выдача себя за доверенную систему. <mark>Sniffing</mark> — неавторизованное устройство в сети собирает трафик. <mark>Packet forgery</mark> — подделка пакетов, вмешивающаяся в установленное соединение. <mark>SEO poisoning</mark> — вредоносные сайты выше в поиске. <b>Smurf</b> — <mark>amplification and reflection</mark>. <b>SYN flood</b> — множество SYN с поддельными адресами.</li>
+<li><mark>Spoofing MAC</mark> — чтобы коммутатор слал кадры на хост атакующего. Угрозы коммутации: <mark>STP и ARP</mark>.</li>
+<li><mark>Phishing</mark> — поддельное письмо от легитимной организации. <mark>SMiShing</mark> — сообщения на смартфон со ссылками.</li>
+<li>Лучшая защита от малвари: <mark>установить и обновлять антивирус + обновлять ОС и приложения</mark>. После backdoor-а: <mark>искать неавторизованные аккаунты</mark>.</li>
+<li><mark>Privilege escalation</mark> — например, access-атака, после которой получен более высокий уровень привилегий. <b>Local exploit</b> — например, кейлоггер, установленный трояном на удалённом хосте.</li>
+<li>Внедрение: <b>SQL injection</b> — цель <mark>database</mark>. <b>Intrusive scan</b> — вероятная причина падения системы при сканировании.</li>
+<li><mark>Расчёт защиты от brute-force / dictionary на аутентификации — HMAC</mark>. <mark>Mutual authentication защищает от MITM</mark>.</li>
+<li>Лучший способ против слабых паролей, украденных данных и фишинга одновременно: <mark>multi-factor authentication</mark>. Пример MFA: <mark>пароль + отпечаток пальца</mark>. Идентификация: <mark>smart card reader</mark>.</li>
+<li><mark>Smart cards и биометрия — logical access control.</mark> <mark>CER (crossover error rate) — пересечение частоты false negatives и false positives</mark>.</li>
+<li><b>Access control:</b> <mark>DAC</mark> — владелец объекта решает; <b>non-discretionary (RBAC)</b> — решения на основе ролей и обязанностей пользователя; <mark>Zero Trust — пользователь должен проходить повторную аутентификацию, даже если уже прошёл контроль доступа</mark>. <mark>Набор атрибутов, описывающих права доступа пользователя</mark> — это authorization (контроль, что можно делать).</li>
+</ul>
+
+<h4>Защита и конфигурация</h4>
+<ul>
+<li><mark>Новый ПК из коробки: удалить ненужные программы и сервисы</mark> (после патчей). <mark>Hardening устройства: SSH и запрет доступа root по SSH</mark>. Удалённый безопасный доступ из дома: <mark>SSH</mark>.</li>
+<li><mark>Local Security Policy</mark> — парольные политики и lockout на standalone-компьютерах.</li>
+<li><mark>MBSA</mark> — baseline ОС. <mark>NAC</mark> — проверка устройства на соответствие политике перед подключением. <mark>MDM</mark> — политики и настройки мобильных устройств. <mark>Asset standardization</mark> — ставить только одобренные приложения, остальные убрать. <mark>Asset classification</mark> — разметка по ценности, чувствительности и критичности.</li>
+<li><mark>Антивирус в банке финала отмечен как <b>recovery control</b></mark> (так отмечено в тесте). <mark>Возврат системы к нормальному состоянию — corrective control</mark>. <mark>Security training — administrative control</mark>.</li>
+<li>Магнитные замки на двери с карточкой — <mark>preventive control</mark>.</li>
+<li><mark>Layering</mark> — наиболее полная защита доступности (несколько скоординированных защит); <mark>limiting</mark> — права на файлы; <mark>obscurity</mark>; defense-in-depth использует layering, limiting, obscurity. <mark>Edge router — первая линия, firewall — вторая, internal router — третья</mark>.</li>
+<li><b>High availability:</b> <mark>five nines</mark> — повышение надёжности и uptime серверов; цена — бывает неприемлемой (напр. для биржи — оправдана). <mark>System resiliency</mark> — доступность во время сбоев; <mark>RAID</mark> — отказоустойчивое хранилище. <mark>Availability</mark> — непрерывный доступ сотрудников к данным.</li>
+<li><mark>VoIP защищают шифрованием голосовых сообщений</mark>. Промышленные и embedded-системы уязвимы: <mark>слабая аутентификация и невозможность обновлять</mark>.</li>
+<li>Мобильное/Wi-Fi: <mark>WPA2 — AES и CCM обязательны</mark> (<mark>AES используют WPA2, WPA, 802.11i</mark>). Для подключения к WPA-сети нужен <mark>ключ шифрования</mark>. Отключение SSID broadcast и смена SSID по умолчанию — клиентам нужно <mark>настраивать SSID вручную</mark>. <mark>Passive mode — AP рассылает кадры с SSID</mark>. WLAN: <mark>атакующему не обязательно физически заходить в здание</mark>.</li>
+<li>Конфиденциальность — <mark>encryption</mark>. Облачный хостинг сайта (SOHO) — <mark>public key encryption</mark>. Шифрование файла между офисами — <mark>AES</mark>. Целостность электронно подписываемых файлов — <mark>SHA-256</mark>.</li>
+<li><b>Data integrity:</b> validation rule (полнота, точность, согласованность); <mark>entity integrity — у каждой строки БД уникальный первичный ключ</mark>; пример валидных типов: <code>female</code> (string), <code>9866</code> (integer), <code>$125.50</code> (decimal). Для соцсетей и форумов требуется <mark>низкая</mark> целостность данных.</li>
+<li><b>Linux/Windows:</b> <mark><code>man man</code> — документация по самой команде man</mark>; <mark>root может переопределять права на файлы</mark>; <b>symbolic link</b> vs hard link: <mark>показывает расположение оригинала, может ссылаться на файл в другой ФС, на каталог</mark>. <mark>HFS+</mark> — ФС Mac OS X. <b>ping</b> использует ICMP.</li>
+<li><b>VLAN:</b> <mark>логическая сегментация — несколько broadcast domains на одном коммутаторе</mark>.</li>
+<li><b>Kali:</b> Burpsuite → penetration test.</li>
+<li><b>Cybersecurity weapon:</b> <mark>vulnerability scanner</mark>. Мониторинг: <mark>Netflow</mark>.</li>
+</ul>
+</section>
+

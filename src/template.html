@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cybersecurity Essentials — тесты и учебник</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2230;--mut:#667085;--line:#e3e6ee;--pri:#2457e6;--pri-d:#1b44b8;--ok:#13823b;--okbg:#e6f6ec;--bad:#c62828;--badbg:#fdeaea;--mark:#fff1a8;--code:#eef1f7}
+@media(prefers-color-scheme:dark){:root{--bg:#10131a;--card:#181c26;--ink:#e8ebf2;--mut:#98a1b3;--line:#2a3040;--pri:#6c93ff;--pri-d:#8aa9ff;--ok:#4cc27a;--okbg:#14301f;--bad:#ff7a7a;--badbg:#3a1b1b;--mark:#5a4b00;--code:#222838}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:auto;display:flex;align-items:center;gap:8px;padding:10px 16px;flex-wrap:wrap}
+.logo{font-weight:700;margin-right:auto}
+.tab{border:0;background:none;color:var(--mut);font:inherit;padding:8px 14px;border-radius:8px;cursor:pointer}
+.tab.on{background:var(--pri);color:#fff}
+main{max-width:1100px;margin:auto;padding:20px 16px 80px}
+h1,h2,h3,h4{line-height:1.25}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:9px 16px;border-radius:9px;cursor:pointer}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:var(--pri-d)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.exam h3{margin:.1em 0}
+.exam small{color:var(--mut)}
+.pill{display:inline-block;background:var(--code);border-radius:99px;padding:2px 10px;font-size:13px;color:var(--mut);margin:2px 4px 2px 0}
+.opts{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer;background:var(--card)}
+.opt:hover{border-color:var(--pri)}
+.opt.sel{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 9%,var(--card))}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.opt.lock{cursor:default}
+.opt input{margin-top:5px}
+.prog{height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0 18px}
+.prog i{display:block;height:100%;background:var(--pri);transition:width .2s}
+pre,code{background:var(--code);border-radius:6px}
+code{padding:1px 5px;font-size:.92em}
+pre{padding:12px;overflow:auto}
+.exp{border-left:4px solid var(--pri);background:var(--code);padding:10px 14px;border-radius:6px;margin-top:10px;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.score{font-size:46px;font-weight:800}
+.good{color:var(--ok)}.badc{color:var(--bad)}
+.hint{color:var(--mut);font-size:14px}
+label.sw{display:flex;gap:8px;align-items:center;cursor:pointer}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.nav button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:13px inherit}
+.nav button.cur{outline:2px solid var(--pri)}
+.nav button.done{background:color-mix(in srgb,var(--pri) 18%,var(--card))}
+.nav button.ok{background:var(--okbg);border-color:var(--ok)}
+.nav button.bad{background:var(--badbg);border-color:var(--bad)}
+/* guide */
+.glayout{display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:start}
+.toc{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto;font-size:14px}
+.toc a{display:block;padding:4px 8px;color:var(--mut);text-decoration:none;border-radius:6px}
+.toc a:hover{background:var(--code);color:var(--ink)}
+.toc a.h{font-weight:700;color:var(--ink);margin-top:10px}
+.gsec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 22px 18px;margin-bottom:20px}
+.gsec h3{margin-top:1.8em;border-bottom:2px solid var(--line);padding-bottom:4px}
+.gsec h4{margin:1.3em 0 .4em;color:var(--pri)}
+.badge{background:var(--pri);color:#fff;border-radius:7px;padding:2px 9px;font-size:.6em;vertical-align:middle;margin-right:6px}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+mark{background:var(--mark);color:inherit;padding:0 2px;border-radius:3px}
+.tip{background:var(--code);border-left:4px solid var(--pri);padding:10px 14px;border-radius:6px;margin:12px 0}
+.lead{font-size:17px}
+.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;margin-bottom:14px}
+.bank details{border-bottom:1px solid var(--line);padding:8px 0}
+.bank summary{cursor:pointer;font-weight:600}
+.bank .a{color:var(--ok);margin-top:6px}
+@media(max-width:800px){.glayout{grid-template-columns:1fr}.toc{display:none}}
+@media print{header,.toc,.btn{display:none}.gsec{border:0}}
+.qimg{max-width:100%;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:#fff}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo">🛡 Cybersecurity Essentials</div>
+  <button class="tab" data-v="guide">📖 Выучить</button>
+  <button class="tab" data-v="quiz">📝 Тесты</button>
+  <button class="tab" data-v="bank">🔎 Банк ответов</button>
+</div></header>
+<main id="app"></main>
+
+<template id="guide-html">__GUIDE__</template>
+
+<script>
+const DATA = __DATA__;
+const MODS = __MODS__;
+</script>
+<script>
+const EXAMS = {
+  network:{name:'Чекпоинт 1 · Network Security',sub:'Модули 1–6'},
+  os:{name:'Чекпоинт 2 · OS & Endpoint Security',sub:'Модули 7–10'},
+  defense:{name:'Чекпоинт 3 · Network Defense',sub:'Модули 11–13 (Principles, Practices, Processes)'},
+  firewall:{name:'Чекпоинт 4 · Firewalls, Cryptography, Cloud Security',sub:'Модули 14–18 (NetDef 4–8)'},
+  alerts:{name:'Чекпоинт 5 · Evaluating Security Alerts',sub:'Модули 19–21 (NetDef 9–11)'},
+  vuln:{name:'Чекпоинт 6 · Vulnerability Assessment & Risk Management',sub:'Модули 22–26 (CyberTM 1–5)'},
+  incident:{name:'Чекпоинт 7 · Incident Response',sub:'Модуль 27 (CyberTM 6)'},
+  final:{name:'Финал · Cybersecurity Essentials Final Exam',sub:'Банк вопросов финала (v3.0 / 1.1)'}
+};
+const MAIN = Object.keys(EXAMS);
+MODS.forEach(m=>{DATA['m'+m.m]=m.qs;EXAMS['m'+m.m]={name:'Модуль '+m.m+' · '+m.name,sub:'Квиз модуля '+m.m}});
+const ALL = [], MODQ = [];
+for (const k in DATA) DATA[k].forEach((q,i)=>{q.id=k+':'+i;q.exam=k;(MAIN.includes(k)?ALL:MODQ).push(q)});
+const EVERY = ALL.concat(MODQ);
+const $ = (s,r=document)=>r.querySelector(s);
+const app = $('#app');
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store = {
+  get(k,d){try{return JSON.parse(localStorage.getItem('ce_'+k))??d}catch{return d}},
+  set(k,v){try{localStorage.setItem('ce_'+k,JSON.stringify(v))}catch{}}
+};
+const shuffle = a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- navigation ---------- */
+let view = ['guide','quiz','bank'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'guide';
+function go(v){view=v;location.hash=v;render()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{S=null;go(b.dataset.v)});
+function render(){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===view||(view==='run'&&b.dataset.v==='quiz')));
+  window.scrollTo(0,0);
+  if(view==='guide')renderGuide();else if(view==='bank')renderBank();else if(view==='run'&&S)renderQ();else if(view==='result'&&S)renderResult();else{view='quiz';renderMenu()}
+}
+
+/* ---------- guide ---------- */
+function renderGuide(){
+  const html = $('#guide-html').innerHTML;
+  app.innerHTML = `<div class="glayout"><nav class="toc" id="toc"></nav><div id="gbody">${html}</div></div>`;
+  const toc=$('#toc');let t='';
+  document.querySelectorAll('#gbody .gsec').forEach(sec=>{
+    const h=sec.querySelector('h2');
+    t+=`<a class="h" href="#${sec.id}" data-t="${sec.id}">${h.textContent}</a>`;
+    sec.querySelectorAll('h3').forEach(h3=>{t+=`<a href="#${h3.id}" data-t="${h3.id}">${h3.textContent}</a>`});
+  });
+  toc.innerHTML=t;
+  toc.querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();const el=document.getElementById(a.dataset.t);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
+}
+
+/* ---------- quiz menu ---------- */
+let S=null;
+function stats(){return store.get('stats',{})}
+function renderMenu(){
+  const st=stats(), wrong=store.get('wrong',[]);
+  const cards=MAIN.map(k=>{
+    const n=DATA[k].length,b=st[k];
+    return `<div class="card exam"><small>${EXAMS[k].sub}</small><h3>${EXAMS[k].name}</h3>
+      <div><span class="pill">${n} вопросов</span>${b?`<span class="pill">лучший: ${b.best}%</span><span class="pill">попыток: ${b.n}</span>`:''}</div>
+      <p class="row" style="margin-bottom:0"><button class="btn pri" data-start="${k}">Начать</button></p></div>`}).join('');
+  app.innerHTML=`<h1>Тесты</h1>
+  <div class="card"><div class="row">
+    <label class="sw"><input type="checkbox" id="o-train" ${store.get('train',true)?'checked':''}> Показывать ответ сразу (тренировка)</label>
+    <label class="sw"><input type="checkbox" id="o-shq" ${store.get('shq',true)?'checked':''}> Перемешать вопросы</label>
+    <label class="sw"><input type="checkbox" id="o-sho" ${store.get('sho',false)?'checked':''}> Перемешать варианты</label>
+  </div><p class="hint" style="margin-bottom:0">Без вопросов на сопоставление (match). Вопросы с несколькими ответами помечены «Выберите N».</p></div>
+  <div class="grid">${cards}
+    <div class="card exam"><small>Все тесты</small><h3>Общий микс</h3><div><span class="pill">${ALL.length} вопросов</span></div>
+      <p class="row" style="margin-bottom:0"><button class="btn pri" data-start="all">Начать</button><button class="btn" data-start="rand20">20 случайных</button></p></div>
+    <div class="card exam"><small>Повторение</small><h3>Работа над ошибками</h3><div><span class="pill">${wrong.length} вопросов</span></div>
+      <p class="row" style="margin-bottom:0"><button class="btn pri" data-start="wrong" ${wrong.length?'':'disabled'}>Начать</button>${wrong.length?'<button class="btn" id="clr">Сбросить</button>':''}</p></div>
+  </div>
+  <h2 style="margin-top:28px">Квизы модулей <span class="hint" style="font-weight:400">· из лекций (PDF), ${MODQ.length} вопросов</span></h2>
+  <div class="card"><div class="row"><button class="btn pri" data-start="allm">Все квизы модулей (${MODQ.length})</button><button class="btn" data-start="randm30">30 случайных</button></div></div>
+  <div class="grid">${MODS.map(m=>{const k='m'+m.m,b=st[k];return `<div class="card exam"><small>Модуль ${m.m}</small><h3 style="font-size:16px">${esc(m.name)}</h3>
+    <div><span class="pill">${m.qs.length} вопр.</span>${b?`<span class="pill">лучший: ${b.best}%</span>`:''}</div>
+    <p class="row" style="margin-bottom:0"><button class="btn pri" data-start="${k}">Начать</button></p></div>`}).join('')}</div>`;
+  ['train','shq','sho'].forEach(k=>$('#o-'+k).onchange=e=>store.set(k,e.target.checked));
+  app.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>start(b.dataset.start));
+  const c=$('#clr');if(c)c.onclick=()=>{store.set('wrong',[]);renderMenu()};
+}
+function start(k){
+  let pool;
+  if(k==='all')pool=ALL;else if(k==='allm')pool=MODQ;else if(k==='randm30')pool=shuffle(MODQ).slice(0,30);else if(k==='rand20')pool=shuffle(ALL).slice(0,20);
+  else if(k==='wrong'){const w=new Set(store.get('wrong',[]));pool=EVERY.filter(q=>w.has(q.id))}
+  else pool=DATA[k];
+  const train=$('#o-train').checked, shq=$('#o-shq').checked, sho=$('#o-sho').checked;
+  let qs=shq?shuffle(pool):[...pool];
+  qs=qs.map(q=>{const order=q.opts.map((_,i)=>i);return{q,order:sho?shuffle(order):order}});
+  S={key:k,train,items:qs,i:0,ans:qs.map(()=>[]),checked:qs.map(()=>false)};
+  view='run';render();
+}
+
+/* ---------- question ---------- */
+const isOk=(it,sel)=>{const c=it.q.correct;return sel.length===c.length&&c.every(x=>sel.includes(x))};
+function renderQ(){
+  const it=S.items[S.i],q=it.q,multi=q.correct.length>1,locked=S.train&&S.checked[S.i];
+  const sel=S.ans[S.i];
+  const nav=S.items.map((x,i)=>{
+    let c='';if(i===S.i)c+=' cur';
+    if(S.train&&S.checked[i])c+=isOk(x,S.ans[i])?' ok':' bad';else if(S.ans[i].length)c+=' done';
+    return `<button class="${c}" data-n="${i}">${i+1}</button>`}).join('');
+  const opts=it.order.map((oi,pos)=>{
+    let c='opt';
+    if(locked){c+=' lock';if(q.correct.includes(oi))c+=' ok';else if(sel.includes(oi))c+=' bad'}
+    else if(sel.includes(oi))c+=' sel';
+    return `<label class="${c}" data-o="${oi}"><input type="${multi?'checkbox':'radio'}" name="o" ${sel.includes(oi)?'checked':''} ${locked?'disabled':''}><span>${esc(q.opts[oi])}</span></label>`}).join('');
+  const pct=(S.i+(locked?1:0))/S.items.length*100;
+  const last=S.i===S.items.length-1;
+  app.innerHTML=`<div class="row"><b>Вопрос ${S.i+1} / ${S.items.length}</b><span class="sp"></span><button class="btn" id="quit">Выйти</button></div>
+  <div class="prog"><i style="width:${pct}%"></i></div>
+  <div class="card"><div class="hint">${EXAMS[q.exam].name}${multi?` · <b>Выберите ${q.correct.length}</b>`:''}</div>
+    <h3 style="margin:.4em 0">${esc(q.q)}</h3>${q.code?`<pre>${esc(q.code)}</pre>`:''}${(q.img||[]).map(u=>`<img class="qimg" src="${u}" alt="exhibit">`).join('')}
+    <div class="opts">${opts}</div>
+    ${locked?`<div class="${isOk(it,sel)?'good':'badc'}"><b>${isOk(it,sel)?'✓ Верно':'✗ Неверно'}</b></div>${q.exp?`<div class="exp">${esc(q.exp)}</div>`:''}`:''}
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="prev" ${S.i?'':'disabled'}>← Назад</button><span class="sp"></span>
+      ${S.train&&!locked?`<button class="btn pri" id="chk" ${sel.length?'':'disabled'}>Проверить</button>`:''}
+      ${last?`<button class="btn pri" id="fin">Завершить</button>`:`<button class="btn ${locked||!S.train?'pri':''}" id="next">Далее →</button>`}
+    </div></div>
+  <div class="nav">${nav}</div>`;
+  if(!locked)app.querySelectorAll('.opt').forEach(l=>l.onclick=e=>{
+    e.preventDefault();const oi=+l.dataset.o;
+    if(multi){const a=S.ans[S.i];S.ans[S.i]=a.includes(oi)?a.filter(x=>x!==oi):[...a,oi]}else S.ans[S.i]=[oi];
+    renderQ();
+  });
+  app.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{S.i=+b.dataset.n;renderQ()});
+  $('#prev').onclick=()=>{S.i--;renderQ()};
+  const nx=$('#next');if(nx)nx.onclick=()=>{S.i++;renderQ()};
+  const ck=$('#chk');if(ck)ck.onclick=()=>{S.checked[S.i]=true;renderQ()};
+  const fn=$('#fin');if(fn)fn.onclick=finish;
+  $('#quit').onclick=()=>{if(confirm('Выйти из теста? Прогресс будет потерян.')){S=null;go('quiz')}};
+}
+
+/* ---------- result ---------- */
+function finish(){
+  const un=S.ans.filter(a=>!a.length).length;
+  if(un&&!confirm(`Без ответа: ${un}. Завершить?`))return;
+  const wrong=new Set(store.get('wrong',[]));let ok=0;
+  S.items.forEach((it,i)=>{if(isOk(it,S.ans[i])){ok++;wrong.delete(it.q.id)}else wrong.add(it.q.id)});
+  store.set('wrong',[...wrong]);
+  S.score=ok;S.pct=Math.round(ok/S.items.length*100);
+  if(DATA[S.key]){const st=stats();const o=st[S.key]||{best:0,n:0};o.best=Math.max(o.best,S.pct);o.n++;st[S.key]=o;store.set('stats',st)}
+  view='result';render();
+}
+function renderResult(){
+  const bad=S.items.map((it,i)=>({it,i})).filter(x=>!isOk(x.it,S.ans[x.i]));
+  const list=bad.map(({it,i})=>{const q=it.q;
+    return `<div class="card"><div class="hint">Вопрос ${i+1}</div><b>${esc(q.q)}</b>${q.code?`<pre>${esc(q.code)}</pre>`:''}${(q.img||[]).map(u=>`<img class="qimg" src="${u}">`).join('')}
+    <p class="badc" style="margin:.6em 0 0">Ваш ответ: ${S.ans[i].length?S.ans[i].map(x=>esc(q.opts[x])).join('; '):'— нет ответа —'}</p>
+    <p class="good" style="margin:.2em 0 0"><b>Верно: ${q.correct.map(x=>esc(q.opts[x])).join('; ')}</b></p>
+    ${q.exp?`<div class="exp">${esc(q.exp)}</div>`:''}</div>`}).join('');
+  app.innerHTML=`<div class="card" style="text-align:center"><div class="score ${S.pct>=70?'good':'badc'}">${S.pct}%</div>
+    <div>${S.score} из ${S.items.length} правильно</div>
+    <p class="row" style="justify-content:center"><button class="btn pri" id="again">Пройти ещё раз</button>${bad.length?'<button class="btn" id="redo">Повторить ошибки</button>':''}<button class="btn" id="menu">В меню</button></p></div>
+    ${bad.length?`<h2>Ошибки (${bad.length})</h2>${list}`:'<h2 class="good" style="text-align:center">Без ошибок 🎉</h2>'}`;
+  $('#again').onclick=()=>{const k=S.key;start2(k)};
+  const r=$('#redo');if(r)r.onclick=()=>{const ids=bad.map(x=>x.it.q.id);startIds(ids)};
+  $('#menu').onclick=()=>{S=null;go('quiz')};
+}
+function start2(k){view='quiz';render();setTimeout(()=>start(k),0)}
+function startIds(ids){
+  const sh=store.get('sho',false),tr=store.get('train',true);
+  const qs=shuffle(EVERY.filter(q=>ids.includes(q.id))).map(q=>({q,order:sh?shuffle(q.opts.map((_,i)=>i)):q.opts.map((_,i)=>i)}));
+  S={key:'wrong',train:tr,items:qs,i:0,ans:qs.map(()=>[]),checked:qs.map(()=>false)};view='run';render();
+}
+
+/* ---------- answer bank ---------- */
+function renderBank(){
+  app.innerHTML=`<h1>Банк ответов</h1><p class="hint">Все ${EVERY.length} вопросов с правильными ответами. Поиск по тексту.</p>
+  <input class="search" id="s" placeholder="Поиск…"><div class="bank" id="bl"></div>`;
+  const draw=t=>{
+    t=t.trim().toLowerCase();
+    $('#bl').innerHTML=Object.keys(EXAMS).map(k=>{
+      const items=DATA[k].filter(q=>!t||(q.q+q.opts.join(' ')).toLowerCase().includes(t));
+      if(!items.length)return'';
+      return `<h3>${EXAMS[k].name}</h3>`+items.map(q=>`<details ${t?'open':''}><summary>${esc(q.q)}</summary>${q.code?`<pre>${esc(q.code)}</pre>`:''}
+        <div class="a">✓ ${q.correct.map(x=>esc(q.opts[x])).join('<br>✓ ')}</div>${q.exp?`<div class="exp">${esc(q.exp)}</div>`:''}</details>`).join('');
+    }).join('')||'<p>Ничего не найдено.</p>';
+  };
+  $('#s').oninput=e=>draw(e.target.value);draw('');
+}
+render();
+</script>
+</body>
+</html>
