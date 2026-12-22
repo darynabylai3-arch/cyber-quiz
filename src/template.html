@@ -88,6 +88,7 @@ mark{background:var(--mark);color:inherit;padding:0 2px;border-radius:3px}
   <button class="btn" id="lang" title="Language / Язык" style="margin-left:6px;font-weight:700"></button>
 </div></header>
 <main id="app"></main>
+<footer id="stats" style="max-width:1100px;margin:0 auto;padding:0 16px 40px;color:var(--mut);font-size:13px"></footer>
 
 <template id="guide-ru">__GUIDE__</template>
 <template id="guide-en">__GUIDE_EN__</template>
@@ -155,7 +156,19 @@ const shuffle = a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()
 let view = ['guide','quiz','bank'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'guide';
 function go(v){view=v;location.hash=v;render()}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{S=null;go(b.dataset.v)});
-function applyLang(){
+const VIS={v:null,d:null};
+function drawStats(){const f=document.getElementById('stats');if(!f)return;
+ f.innerHTML=VIS.v==null?'':(LANG==='ru'?`👁 Визитов: <b>${VIS.v}</b> · Уникальных устройств: <b>${VIS.d}</b><br>Анонимный счётчик: без cookies, на устройстве хранится только отметка «уже считали».`:`👁 Visits: <b>${VIS.v}</b> · Unique devices: <b>${VIS.d}</b><br>Anonymous counter: no cookies; only a “already counted” flag is stored on your device.`)}
+(async()=>{
+ if(!/github\.io$/.test(location.hostname))return;
+ const B='https://abacus.jasoncameron.dev',NS='ce-quiz-3f9a7c';
+ const call=async(op,k)=>{try{const r=await fetch(`${B}/${op}/${NS}/${k}`);return (await r.json()).value}catch{return null}};
+ let newS=false,newD=false;
+ try{newS=!sessionStorage.getItem('ce_s');sessionStorage.setItem('ce_s','1');newD=!localStorage.getItem('ce_d');localStorage.setItem('ce_d','1')}catch{}
+ const [v,d]=await Promise.all([call(newS?'hit':'get','visits'),call(newD?'hit':'get','devices')]);
+ if(v!=null&&d!=null){VIS.v=v;VIS.d=d;drawStats()}
+})();
+function applyLang(){drawStats();
   ['guide','quiz','bank'].forEach(k=>$('#t-'+k).textContent=t(k));
   $('#lang').textContent=LANG==='ru'?'EN':'RU';document.documentElement.lang=LANG;
 }
